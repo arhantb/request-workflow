@@ -110,7 +110,7 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
     <>
       <header className="masthead">
         <div className="shell masthead-inner">
-          <span className="wordmark"><span className="wordmark-mark" aria-hidden="true" />Request desk</span>
+          <span className="wordmark">Request desk</span>
           <label className="user-switcher">
             <span>Acting as</span>
             <select value={userId} disabled={saving} onChange={(event) => onUserChange(event.target.value)}>

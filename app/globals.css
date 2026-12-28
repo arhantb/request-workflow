@@ -33,21 +33,13 @@ h1, h2, h3, p { margin: 0; }
   gap: 1rem;
 }
 
-.wordmark, .user-switcher {
+.user-switcher {
   display: flex;
   align-items: center;
   gap: 0.75rem;
 }
 
 .wordmark { font-weight: 750; letter-spacing: -0.03em; }
-
-.wordmark-mark {
-  width: 1rem;
-  height: 0.875rem;
-  border: 2px solid var(--accent);
-  border-top-width: 5px;
-  transform: skewY(-9deg);
-}
 
 .user-switcher { font-size: 0.8125rem; color: var(--muted); }
 .user-switcher select { min-height: 2.375rem; font-size: 0.875rem; font-weight: 650; }
