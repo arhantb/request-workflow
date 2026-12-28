@@ -24,8 +24,17 @@ Run `npm run build` to build and type-check the app. Run `npm start` to serve th
 
 ## Diagrams
 
-- [Request workflow architecture](docs/architecture.excalidraw) shows the browser, HTTP routes, service, transition rules, and in-memory store.
-- [Code walkthrough](docs/code-walkthrough.excalidraw) explains the code paths for draft creation and status changes.
+### Request workflow architecture
+
+![Hand-drawn architecture showing the browser, HTTP routes, request service, transition rules, and in-memory store](docs/architecture.png)
+
+[Editable architecture diagram](docs/architecture.excalidraw)
+
+### Code walkthrough
+
+![Code walkthrough showing Zod validation, draft creation, ownership checks, and transition rules](docs/code-walkthrough.png)
+
+[Editable code walkthrough](docs/code-walkthrough.excalidraw)
 
 Download either file and open it in [Excalidraw](https://excalidraw.com) to view or edit it.
 
