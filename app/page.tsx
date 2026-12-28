@@ -3,7 +3,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { User, WorkRequest } from "@/lib/types";
 import { users } from "@/lib/users";
+import type { CreateRequestInput } from "@/lib/validation";
 import { isAction, transitions } from "@/lib/workflow";
+
+type FieldErrors = Partial<Record<keyof CreateRequestInput, string>>;
+
+class RequestApiError extends Error {
+  constructor(message: string, readonly fields: FieldErrors) {
+    super(message);
+  }
+}
 
 async function requestApi<T>(userId: string, url: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(url, {
@@ -13,8 +22,11 @@ async function requestApi<T>(userId: string, url: string, options: RequestInit =
   });
   const data = await response.json();
   if (!response.ok) {
-    const details = Object.values(data.error.details ?? {}).flat().join(". ");
-    throw new Error(details || data.error.message);
+    const { title, description, formErrors } = data.error.details ?? {};
+    throw new RequestApiError(formErrors?.join(" ") || data.error.message, {
+      title: title?.join(" "),
+      description: description?.join(" "),
+    });
   }
   return data;
 }
@@ -22,6 +34,7 @@ async function requestApi<T>(userId: string, url: string, options: RequestInit =
 function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (id: string) => void }) {
   const [requests, setRequests] = useState<WorkRequest[] | null>(null);
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const userId = user.id;
@@ -51,7 +64,11 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
       });
       return true;
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Could not save the request.");
+      if (body !== undefined && error instanceof RequestApiError && (error.fields.title || error.fields.description)) {
+        setFieldErrors(error.fields);
+      } else {
+        setError(error instanceof Error ? error.message : "Could not save the request.");
+      }
       return false;
     } finally {
       setSaving(false);
@@ -62,7 +79,12 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
     event.preventDefault();
     const form = event.currentTarget;
     const body = JSON.stringify(Object.fromEntries(new FormData(form)));
+    setFieldErrors({});
     if (await save("/api/requests", body)) form.reset();
+  }
+
+  function clearFieldError(field: keyof CreateRequestInput) {
+    if (fieldErrors[field]) setFieldErrors((previous) => ({ ...previous, [field]: undefined }));
   }
 
   function actionsFor(request: WorkRequest) {
@@ -86,16 +108,37 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
       </label>
 
       {user.role === "CREATOR" && (
-        <form onSubmit={handleCreate}>
+        <form onSubmit={handleCreate} noValidate>
           <h2>New request</h2>
-          <label>
-            Title
-            <input name="title" required minLength={3} maxLength={100} disabled={saving} />
-          </label>
-          <label>
-            Description
-            <textarea name="description" rows={3} required minLength={10} maxLength={1000} disabled={saving} />
-          </label>
+          <div className="form-field">
+            <label htmlFor="request-title">Title</label>
+            <input
+              id="request-title"
+              name="title"
+              required
+              disabled={saving}
+              aria-invalid={Boolean(fieldErrors.title)}
+              aria-describedby={fieldErrors.title ? "request-title-error" : undefined}
+              onChange={() => clearFieldError("title")}
+            />
+            {fieldErrors.title && <p id="request-title-error" className="error field-error" role="alert">{fieldErrors.title}</p>}
+          </div>
+          <div className="form-field">
+            <label htmlFor="request-description">Description</label>
+            <textarea
+              id="request-description"
+              name="description"
+              rows={3}
+              required
+              disabled={saving}
+              aria-invalid={Boolean(fieldErrors.description)}
+              aria-describedby={fieldErrors.description ? "request-description-error" : undefined}
+              onChange={() => clearFieldError("description")}
+            />
+            {fieldErrors.description && (
+              <p id="request-description-error" className="error field-error" role="alert">{fieldErrors.description}</p>
+            )}
+          </div>
           <button className="primary" disabled={!requests || saving}>Save draft</button>
         </form>
       )}
