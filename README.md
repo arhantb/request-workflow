@@ -34,10 +34,6 @@ Run `npm run build` to build and type-check the app. Run `npm start` to serve th
 
 ![Code walkthrough showing Zod validation, draft creation, ownership checks, and transition rules](docs/code-walkthrough.png)
 
-[Editable code walkthrough](docs/code-walkthrough.excalidraw)
-
-Download either file and open it in [Excalidraw](https://excalidraw.com) to view or edit it.
-
 ## Workflow
 
 | Action | Starting status | Result | Who can act |

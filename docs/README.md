@@ -9,7 +9,3 @@
 ## Code walkthrough
 
 ![Code walkthrough showing Zod validation, draft creation, ownership checks, and transition rules](code-walkthrough.png)
-
-[Editable code walkthrough](code-walkthrough.excalidraw)
-
-Download either source file and open it in [Excalidraw](https://excalidraw.com) to edit the diagram.
