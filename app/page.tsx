@@ -8,6 +8,13 @@ import { isAction, transitions } from "@/lib/workflow";
 
 type FieldErrors = Partial<Record<keyof CreateRequestInput, string>>;
 
+const requestDate = new Intl.DateTimeFormat("en-GB", {
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
 class RequestApiError extends Error {
   constructor(message: string, readonly fields: FieldErrors) {
     super(message);
@@ -35,8 +42,11 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
   const [requests, setRequests] = useState<WorkRequest[] | null>(null);
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
-  const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const isCreator = user.role === "CREATOR";
+  const saving = pending !== null;
   const userId = user.id;
 
   useEffect(() => {
@@ -52,8 +62,9 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
   }, [userId, loadAttempt]);
 
   async function save(url: string, body?: string) {
-    setSaving(true);
+    setPending(url);
     setError("");
+    setNotice("");
     try {
       const saved = await requestApi<WorkRequest>(userId, url, { method: "POST", body });
       setRequests((items) => {
@@ -62,6 +73,7 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
         }
         return [...(items ?? []), saved];
       });
+      setNotice(saved.status === "DRAFT" ? "Draft saved." : `Request ${saved.status.toLowerCase()}.`);
       return true;
     } catch (error) {
       if (body !== undefined && error instanceof RequestApiError && (error.fields.title || error.fields.description)) {
@@ -71,7 +83,7 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
       }
       return false;
     } finally {
-      setSaving(false);
+      setPending(null);
     }
   }
 
@@ -96,82 +108,116 @@ function RequestWorkspace({ user, onUserChange }: { user: User; onUserChange: (i
 
   return (
     <>
-      <label className="user-switcher">
-        Acting as
-        <select value={userId} disabled={saving} onChange={(event) => onUserChange(event.target.value)}>
-          {users.map((option) => (
-            <option key={option.id} value={option.id}>
-              {option.name} ({option.role.toLowerCase()})
-            </option>
-          ))}
-        </select>
-      </label>
+      <header className="masthead">
+        <div className="shell masthead-inner">
+          <span className="wordmark"><span className="wordmark-mark" aria-hidden="true" />Request desk</span>
+          <label className="user-switcher">
+            <span>Acting as</span>
+            <select value={userId} disabled={saving} onChange={(event) => onUserChange(event.target.value)}>
+              {users.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name} ({option.role === "CREATOR" ? "Creator" : "Reviewer"})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </header>
 
-      {user.role === "CREATOR" && (
-        <form onSubmit={handleCreate} noValidate>
-          <h2>New request</h2>
-          <div className="form-field">
-            <label htmlFor="request-title">Title</label>
-            <input
-              id="request-title"
-              name="title"
-              required
-              disabled={saving}
-              aria-invalid={Boolean(fieldErrors.title)}
-              aria-describedby={fieldErrors.title ? "request-title-error" : undefined}
-              onChange={() => clearFieldError("title")}
-            />
-            {fieldErrors.title && <p id="request-title-error" className="error field-error" role="alert">{fieldErrors.title}</p>}
-          </div>
-          <div className="form-field">
-            <label htmlFor="request-description">Description</label>
-            <textarea
-              id="request-description"
-              name="description"
-              rows={3}
-              required
-              disabled={saving}
-              aria-invalid={Boolean(fieldErrors.description)}
-              aria-describedby={fieldErrors.description ? "request-description-error" : undefined}
-              onChange={() => clearFieldError("description")}
-            />
-            {fieldErrors.description && (
-              <p id="request-description-error" className="error field-error" role="alert">{fieldErrors.description}</p>
-            )}
-          </div>
-          <button className="primary" disabled={!requests || saving}>Save draft</button>
-        </form>
-      )}
+      <main className="shell">
+        <div className="page-heading">
+          <h1>{isCreator ? "Your requests" : "Review desk"}</h1>
+          <p>{isCreator ? "Save a draft, send it for review, and follow the decision." : "Review submitted requests and see past decisions."}</p>
+        </div>
 
-      {error && <p className="error" role="alert">{error}</p>}
-      {requests === null && !error && <p role="status">Loading requests…</p>}
-      {requests === null && error && (
-        <button onClick={() => {
-          setError("");
-          setLoadAttempt((attempt) => attempt + 1);
-        }}>Retry</button>
-      )}
-      {requests?.length === 0 && <p>No requests to show.</p>}
-      {requests?.map((request) => (
-        <article key={request.id}>
-          <div className="request-heading">
-            <h2>{request.title}</h2>
-            <span className="status" data-status={request.status}>{request.status}</span>
-          </div>
-          <p className="description">{request.description}</p>
-          <div className="actions">
-            {actionsFor(request).map((action) => (
-              <button
-                key={action}
-                disabled={saving}
-                onClick={() => save(`/api/requests/${request.id}/${action}`)}
-              >
-                {action}
+        <div className={isCreator ? "workspace" : "workspace reviewer-workspace"}>
+          {isCreator && (
+            <form className="draft-form" onSubmit={handleCreate} noValidate aria-labelledby="new-request-heading">
+              <h2 id="new-request-heading">New request</h2>
+              <div className="form-field">
+                <label htmlFor="request-title">Title</label>
+                <input
+                  id="request-title"
+                  name="title"
+                  placeholder="e.g. Replace a laptop"
+                  required
+                  disabled={saving}
+                  aria-invalid={Boolean(fieldErrors.title)}
+                  aria-describedby={fieldErrors.title ? "request-title-error" : undefined}
+                  onChange={() => clearFieldError("title")}
+                />
+                {fieldErrors.title && <p id="request-title-error" className="error field-error" role="alert">{fieldErrors.title}</p>}
+              </div>
+              <div className="form-field">
+                <label htmlFor="request-description">Description</label>
+                <textarea
+                  id="request-description"
+                  name="description"
+                  rows={5}
+                  placeholder="What do you need and why?"
+                  required
+                  disabled={saving}
+                  aria-invalid={Boolean(fieldErrors.description)}
+                  aria-describedby={fieldErrors.description ? "request-description-error" : undefined}
+                  onChange={() => clearFieldError("description")}
+                />
+                {fieldErrors.description && (
+                  <p id="request-description-error" className="error field-error" role="alert">{fieldErrors.description}</p>
+                )}
+              </div>
+              <button className="primary" disabled={!requests || saving}>
+                {pending === "/api/requests" ? "Saving draft…" : "Save draft"}
               </button>
+            </form>
+          )}
+
+          <section className="request-list" aria-labelledby="request-list-heading">
+            <div className="list-heading">
+              <h2 id="request-list-heading">{isCreator ? "Request history" : "Review queue"}</h2>
+              {requests && <span className="request-count">{requests.length} {requests.length === 1 ? "request" : "requests"}</span>}
+            </div>
+            <div className="feedback" role="status">{notice}</div>
+            {error && <p className="request-error" role="alert">{error}</p>}
+            {requests === null && !error && <p className="list-state" role="status">Loading requests…</p>}
+            {requests === null && error && (
+              <button className="retry" onClick={() => {
+                setError("");
+                setLoadAttempt((attempt) => attempt + 1);
+              }}>Try again</button>
+            )}
+            {requests?.length === 0 && (
+              <div className="empty-state">
+                <span className="empty-mark" aria-hidden="true" />
+                <h3>{isCreator ? "A clean slate" : "No requests to review"}</h3>
+                <p>{isCreator ? "Save your first draft to start a request." : "Requests appear here after a creator submits them."}</p>
+              </div>
+            )}
+            {requests?.map((request) => (
+              <article className="request-row" key={request.id}>
+                <div className="request-heading">
+                  <h3>{request.title}</h3>
+                  <span className="status" data-status={request.status}>{request.status.toLowerCase()}</span>
+                </div>
+                <div className="request-meta">
+                  {!isCreator && <span>{users.find((owner) => owner.id === request.createdBy)?.name ?? request.createdBy}</span>}
+                  <time dateTime={request.createdAt}>{requestDate.format(new Date(request.createdAt))}</time>
+                </div>
+                <p className="description">{request.description}</p>
+                <div className="actions">
+                  {actionsFor(request).map((action) => {
+                    const url = `/api/requests/${request.id}/${action}`;
+                    return (
+                      <button key={action} data-action={action} disabled={saving} onClick={() => save(url)}>
+                        {pending === url ? "Working…" : action}
+                      </button>
+                    );
+                  })}
+                </div>
+              </article>
             ))}
-          </div>
-        </article>
-      ))}
+          </section>
+        </div>
+      </main>
     </>
   );
 }
@@ -180,10 +226,5 @@ export default function Home() {
   const [userId, setUserId] = useState(users[0].id);
   const user = users.find((option) => option.id === userId) ?? users[0];
 
-  return (
-    <main>
-      <h1>Request Workflow</h1>
-      <RequestWorkspace key={user.id} user={user} onUserChange={setUserId} />
-    </main>
-  );
+  return <RequestWorkspace key={user.id} user={user} onUserChange={setUserId} />;
 }

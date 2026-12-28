@@ -30,7 +30,7 @@ Run `npm run build` to build and type-check the app. Run `npm start` to serve th
 
 ### Code walkthrough
 
-![Code walkthrough showing Zod validation, draft creation, ownership checks, and transition rules](docs/code-walkthrough.png)
+![Code walkthrough showing Zod validation, draft creation, ownership checks, and transition rules](docs/code-walkthrough-diagram.png)
 
 ## Workflow
 
@@ -78,5 +78,5 @@ Errors use `{ "error": { "code": "...", "message": "..." } }`. Zod validation er
 ## Assumptions and design
 
 - The mock header identifies a user for this assignment. Any caller can impersonate a mock user by setting the header.
-- The store is a process-local in-memory map. It survives development hot reloads and resets when the server restarts. Run a single server process to share the same requests across routes.
+- The demo stores requests in memory. One API handler serves every workflow endpoint so requests share state within a running instance. On Vercel, a cold start or a separate instance starts with an empty list.
 - Route handlers identify the caller, validate JSON with Zod, and convert responses and errors to HTTP. The service in `lib/requests.ts` enforces visibility and ownership. The transition table in `lib/workflow.ts` supplies role and status rules to the service and action buttons to the UI.

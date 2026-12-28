@@ -6,4 +6,4 @@
 
 ## Code walkthrough
 
-![Code walkthrough showing Zod validation, draft creation, ownership checks, and transition rules](code-walkthrough.png)
+![Code walkthrough showing Zod validation, draft creation, ownership checks, and transition rules](code-walkthrough-diagram.png)
