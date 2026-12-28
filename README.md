@@ -28,8 +28,6 @@ Run `npm run build` to build and type-check the app. Run `npm start` to serve th
 
 ![Hand-drawn architecture showing the browser, HTTP routes, request service, transition rules, and in-memory store](docs/architecture.png)
 
-[Editable architecture diagram](docs/architecture.excalidraw)
-
 ### Code walkthrough
 
 ![Code walkthrough showing Zod validation, draft creation, ownership checks, and transition rules](docs/code-walkthrough.png)
