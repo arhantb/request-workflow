@@ -26,7 +26,7 @@ Run `npm run build` to build and type-check the app. Run `npm start` to serve th
 
 ### Request workflow architecture
 
-![Hand-drawn architecture showing the browser, HTTP routes, request service, transition rules, and in-memory store](docs/architecture.png)
+![Hand-drawn architecture showing the browser, HTTP routes, request service, transition rules, and in-memory store](docs/architecture-diagram.png)
 
 ### Code walkthrough
 

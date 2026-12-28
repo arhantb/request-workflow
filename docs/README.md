@@ -2,7 +2,7 @@
 
 ## Architecture
 
-![Hand-drawn architecture showing the browser, HTTP routes, request service, transition rules, and in-memory store](architecture.png)
+![Hand-drawn architecture showing the browser, HTTP routes, request service, transition rules, and in-memory store](architecture-diagram.png)
 
 ## Code walkthrough
 
