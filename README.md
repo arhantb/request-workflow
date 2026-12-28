@@ -1,6 +1,6 @@
 # Request Workflow
 
-A small approval app. A creator can save a request as a draft, submit it for review, or cancel it before approval. A reviewer can approve or reject submitted requests.
+A Next.js and TypeScript app for drafting, submitting, and reviewing requests. It uses Zod to validate inputs and enforces role permissions, ownership, and status transitions on the server.
 
 ## Setup
 
@@ -20,11 +20,14 @@ Open http://localhost:3000.
 3. Switch back to **Asha** and submit the request. Switch to **Meera** again to approve or reject it.
 4. Switch to **Asha** to see the decision. If Meera rejected the request, Asha can still cancel it. Use **Rahul** to check that another creator's list excludes Asha's requests.
 
-## Checks
+Run `npm run build` to build and type-check the app. Run `npm start` to serve that build locally.
 
-- `npm test` runs the workflow and access-control tests.
-- `npm run build` checks types and builds the app for production.
-- `npm start` serves the production build locally.
+## Diagrams
+
+- [Request workflow architecture](docs/architecture.excalidraw) shows the browser, HTTP routes, service, transition rules, and in-memory store.
+- [Code walkthrough](docs/code-walkthrough.excalidraw) explains the code paths for draft creation and status changes.
+
+Download either file and open it in [Excalidraw](https://excalidraw.com) to view or edit it.
 
 ## Workflow
 
